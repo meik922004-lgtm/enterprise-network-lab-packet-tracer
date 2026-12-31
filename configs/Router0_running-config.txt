@@ -1,0 +1,139 @@
+!
+version 15.1
+service timestamps log datetime msec
+service timestamps debug datetime msec
+no service password-encryption
+!
+hostname R1-EDGE
+!
+!
+!
+enable secret 5 $1$mERr$7H2p4r6BElmxoKa6g5utG1
+!
+!
+ip dhcp excluded-address 192.168.10.1 192.168.10.5
+ip dhcp excluded-address 192.168.20.1 192.168.20.10
+ip dhcp excluded-address 192.168.30.1 192.168.30.10
+!
+ip dhcp pool ADMIN_POOL
+ network 192.168.10.0 255.255.255.240
+ default-router 192.168.10.1
+ip dhcp pool STAFF_POOL
+ network 192.168.20.0 255.255.255.0
+ default-router 192.168.20.1
+ip dhcp pool GUEST_POOL
+ network 192.168.30.0 255.255.255.0
+ default-router 192.168.30.1
+!
+!
+!
+no ip cef
+no ipv6 cef
+!
+!
+!
+username admin privilege 15 secret 5 $1$mERr$mUkBiSxUCNDqanrFGNfOA.
+!
+!
+license udi pid CISCO2911/K9 sn FTX152467PM-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip ssh version 2
+ip domain-name lab.local
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface GigabitEthernet0/0
+ no ip address
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/0.10
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.240
+ ip nat inside
+!
+interface GigabitEthernet0/0.20
+ encapsulation dot1Q 20
+ ip address 192.168.20.1 255.255.255.0
+ ip nat inside
+!
+interface GigabitEthernet0/0.30
+ encapsulation dot1Q 30
+ ip address 192.168.30.1 255.255.255.0
+ ip nat inside
+ ip access-group BLOCK_GUEST in
+!
+interface GigabitEthernet0/0.40
+ encapsulation dot1Q 40
+ ip address 192.168.40.1 255.255.255.240
+ ip nat inside
+!
+interface GigabitEthernet0/1
+ ip address 203.0.113.2 255.255.255.252
+ ip nat outside
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/2
+ no ip address
+ duplex auto
+ speed auto
+ shutdown
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+ip nat inside source list NAT_TRAFFIC interface GigabitEthernet0/1 overload
+ip classless
+ip route 0.0.0.0 0.0.0.0 203.0.113.1 
+!
+ip flow-export version 9
+!
+!
+ip access-list standard NAT_TRAFFIC
+ permit 192.168.10.0 0.0.0.15
+ permit 192.168.20.0 0.0.0.255
+ permit 192.168.30.0 0.0.0.255
+ permit 192.168.40.0 0.0.0.15
+ip access-list extended BLOCK_GUEST
+ deny ip 192.168.30.0 0.0.0.255 192.168.10.0 0.0.0.15
+ deny ip 192.168.30.0 0.0.0.255 192.168.20.0 0.0.0.255
+ deny ip 192.168.30.0 0.0.0.255 192.168.40.0 0.0.0.15
+ permit ip any any
+ip access-list standard ADMIN_SSH
+ permit 192.168.10.0 0.0.0.15
+!
+!
+!
+!
+!
+line con 0
+!
+line aux 0
+!
+line vty 0 4
+ access-class ADMIN_SSH in
+ login local
+ transport input ssh
+!
+!
+!
+end
+
